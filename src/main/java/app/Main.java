@@ -1,56 +1,130 @@
 package app;
 
 import controller.*;
-import services.IntegracionNube;
+import model.Usuario;
+import persistence.MongoAPI;
 import utils.InputHelper;
 
 public class Main {
+
     public static void main(String[] args) {
 
-        // Controladores
+        MongoAPI.conectar();
+
         var libros = new LibroController();
         var usuarios = new UsuarioController();
         var prestamos = new PrestamoController();
-        var nube = new IntegracionNube();
+        var login = new LoginController();
 
-        // 1) Conectar a la base de datos
-        nube.conectarNube();
-
-        // 2) Cargar datos desde MongoDB -> estructuras en memoria
         libros.cargarDesdeMongo();
         usuarios.cargarDesdeMongo();
 
-        boolean salir = false;
+        boolean salirSistema = false;
 
-        while(!salir){
-            System.out.println("""
-                \n=== 📖 SISTEMA DE GESTIÓN DE BIBLIOTECA ===
-                1. 📚 Módulo de Libros (Árbol B+)
-                2. 👥 Módulo de Usuarios (Árbol Rojo-Negro)
-                3. 🔍 Búsqueda rápida (Hash)
-                4. 🔗 Recomendaciones (Grafo)
-                5. ⏳ Préstamos (Cola FIFO)
-                6. ☁️ Nota: Sincronización se hace en cada módulo
-                7. 🚪 Salir
+        while (!salirSistema) {
+
+            Usuario actual = login.iniciarSesion();
+            if (actual == null) {
+                break;
+            }
+
+            boolean cerrarSesion = false;
+
+            while (!cerrarSesion && !salirSistema) {
+
+                String rol = actual.getRol();
+
+                switch (rol) {
+                    case "admin" -> {
+                        System.out.println("""
+                                
+                                   MENÚ ADMINISTRADOR
+                                1. Módulo de Libros
+                                2. Módulo de Usuarios
+                                3. Módulo de Préstamos
+                                4. Búsqueda rápida (Hash)
+                                5. Cerrar sesión
+                                6. Salir del sistema
+                                """);
+
+                        int op = InputHelper.entero("Opción");
+
+                        switch (op) {
+                            case 1 -> libros.menuLibros();
+                            case 2 -> usuarios.menuUsuarios();
+                            case 3 -> prestamos.menuPrestamosEmpleado();
+                            case 4 -> libros.menuHash();
+                            case 5 -> cerrarSesion = true;
+                            case 6 -> {
+                                cerrarSesion = true;
+                                salirSistema = true;
+                            }
+                            default -> System.out.println("⚠️ Opción inválida");
+                        }
+                    }
+
+                    case "empleado" -> {
+                        System.out.println("""
+            
+             MENÚ EMPLEADO 
+            1. Préstamos (registrar, aprobar, devolver)
+            2. Gestión de Libros
+            3. Consultar Clientes
+            4. Cerrar sesión
+            5. Salir del sistema
             """);
 
-            int op = InputHelper.entero("Seleccione una opción");
+                        int op = InputHelper.entero("Opción");
 
-            switch (op){
-                case 1 -> libros.menuLibros();
-                case 2 -> usuarios.menuUsuarios();
-                case 3 -> libros.menuHash();
-                case 4 -> libros.menuGrafo();
-                case 5 -> prestamos.menuPrestamos();
-                case 6 -> System.out.println("ℹ️ La sincronización se realiza dentro de cada módulo.");
-                case 7 -> salir = true;
-                default -> System.out.println("⚠️ Opción inválida");
+                        switch (op) {
+                            case 1 -> prestamos.menuPrestamosEmpleado();
+                            case 2 -> libros.menuLibrosEmpleado();
+                            case 3 -> usuarios.menuUsuariosEmpleado();
+                            case 4 -> cerrarSesion = true;
+                            case 5 -> {
+                                cerrarSesion = true;
+                                salirSistema = true;
+                            }
+                            default -> System.out.println("⚠️ Opción inválida");
+                        }
+                    }
+
+
+                    case "cliente" -> {
+                        System.out.println("""
+                                
+                                  MENÚ CLIENTE 
+                                1. Consultar Libros (Búsqueda)
+                                2. Solicitar préstamo
+                                3. Ver estado de mis solicitudes
+                                4. Cerrar sesión
+                                5. Salir del sistema
+                                """);
+
+                        int op = InputHelper.entero("Opción");
+
+                        switch (op) {
+                            case 1 -> libros.menuHash();
+                            case 2 -> prestamos.menuPrestamosCliente(actual.getId());
+                            case 3 -> prestamos.mostrarSolicitudesCliente(actual.getId());
+                            case 4 -> cerrarSesion = true;
+                            case 5 -> {
+                                cerrarSesion = true;
+                                salirSistema = true;
+                            }
+                            default -> System.out.println("⚠️ Opción inválida");
+                        }
+                    }
+
+                    default -> {
+                        System.out.println("❌ Rol desconocido: " + rol);
+                        cerrarSesion = true;
+                    }
+                }
             }
         }
 
-        // 3) Cerrar conexión al salir
-        nube.cerrarNube();
+        MongoAPI.cerrar();
         System.out.println("👋 Saliendo del sistema...");
     }
 }
-

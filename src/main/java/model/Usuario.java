@@ -1,13 +1,37 @@
 package model;
 
-public class Usuario implements Comparable<Usuario> {
+public class Usuario {
     private String id;
     private String nombre;
+    private String correo;
+    private String contrasena;
+    private String rol;
 
-    public Usuario(String id, String nombre){ this.id = id; this.nombre = nombre; }
-    public String getId(){ return id; }
-    public String getNombre(){ return nombre; }
+    public Usuario(String id, String nombre, String correo, String contrasena, String rol) {
+        this.id = id;
+        this.nombre = nombre;
+        this.correo = correo;
+        this.contrasena = contrasena;
+        this.rol = rol;
+    }
 
-    @Override public String toString(){ return nombre + " (ID: " + id + ")"; }
-    @Override public int compareTo(Usuario o){ return this.id.compareTo(o.id); }
+    public String getId() { return id; }
+
+    public String getNombre() { return nombre; }
+
+    public String getCorreo() { return correo; }
+
+    public String getContrasena() { return contrasena; }
+
+    public String getRol() { return rol; }
+
+    @Override
+    public String toString() {
+        return "\nUsuario {" +
+                "id='" + id + '\'' +
+                ", nombre='" + nombre + '\'' +
+                ", correo='" + correo + '\'' +
+                ", rol='" + rol + '\'' +
+                '}';
+    }
 }
